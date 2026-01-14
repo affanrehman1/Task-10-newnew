@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Item Details - BarterHub</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .star-rating {
+            display: flex;
+            flex-direction: row-reverse;
+            justify-content: flex-end;
+            gap: 5px;
+        }
+
+        .star-rating input {
+            display: none;
+        }
+
+        .star-rating label {
+            font-size: 1.5rem;
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .star-rating input:checked~label,
+        .star-rating label:hover,
+        .star-rating label:hover~label {
+            color: #fbbf24;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <div class="container nav-content">
+            <div class="logo">BarterHub</div>
+            <div class="nav-links">
+                <a href="dashboard.html">Home</a>
+                <a href="dashboard.html">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 40px; max-width: 800px;">
+        <div id="item-details" class="card">
+            <p>Loading item details...</p>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        auth.checkAuth();
+        const currentUser = auth.getUser();
+        let currentItemId = null;
+
+        async function loadItemDetails() {
+            const urlParams = new URLSearchParams(window.location.search);
+            currentItemId = urlParams.get('id');
+
+            if (!currentItemId) {
+                document.getElementById('item-details').innerHTML = '<p>Item not found.</p>';
+                return;
+            }
+
+            try {
+                const item = await api.get(`/items/${currentItemId}`);
+
+                const container = document.getElementById('item-details');
+                container.innerHTML = `
+                    ${item.image && item.image !== 'undefined'
+                        ? `<img src="${item.image}" style="width:100%; max-height: 400px; object-fit: contain; border-radius: 8px; margin-bottom: 20px; background-color: #1e293b;" onerror="this.onerror=null;this.src='https://via.placeholder.com/800x400?text=No+Image';">`
+                        : `<img src="https://via.placeholder.com/800x400?text=No+Image" style="width:100%; max-height: 400px; object-fit: contain; border-radius: 8px; margin-bottom: 20px; background-color: #1e293b;">`
+                    }
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <h1 style="font-size: 2rem; margin: 0;">${item.title}</h1>
+                        <div id="header-rating" style="color: #fbbf24; font-size: 1.2rem; white-space: nowrap;">
+                            <!-- Rating will be injected here -->
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <span style="background: var(--primary); padding: 5px 10px; border-radius: 4px; font-size: 0.8rem;">${item.category}</span>
+                        <span style="background: var(--secondary); padding: 5px 10px; border-radius: 4px; font-size: 0.8rem;">${item.type.toUpperCase()}</span>
+                        ${item.price ? `<span style="background: #10b981; padding: 5px 10px; border-radius: 4px; font-size: 0.8rem;">$${item.price}/day</span>` : ''}
+                    </div>
+                    
+                    <h3 style="color: #cbd5e1; margin-bottom: 10px;">Description</h3>
+                    <p style="margin-bottom: 20px; line-height: 1.6;">${item.description}</p>
+                    
+                    ${item.seeking ? `
+                        <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                            <h3 style="color: var(--secondary); margin-bottom: 5px;">Seeking</h3>
+                            <p>${item.seeking}</p>
+                        </div>
+                    ` : ''}
+
+                    <div style="border-top: 1px solid var(--glass-border); padding-top: 20px; margin-top: 20px;">
+                        <p style="color: #94a3b8;">Posted by: <strong style="color: white;">${item.owner.username}</strong></p>
+                        <p style="color: #94a3b8; font-size: 0.9rem;">Contact: ${item.owner.email}</p>
+                    </div>
+
+                    <!-- Integrated Reviews Section -->
+                    <div style="margin-top: 40px; border-top: 1px solid var(--glass-border); padding-top: 30px;">
+                        <h3 style="margin-bottom: 20px;">Reviews</h3>
+                        
+                        <div id="reviews-list" style="margin-bottom: 30px;">
+                            <p style="color: #94a3b8;">Loading reviews...</p>
+                        </div>
+
+                        <div id="review-form-container" style="background: rgba(15, 23, 42, 0.3); padding: 20px; border-radius: 12px;">
+                            <h4 style="margin-bottom: 15px;">Write a Review</h4>
+                            <form id="item-review-form">
+                                <div class="form-group">
+                                    <label>Rating</label>
+                                    <div class="star-rating">
+                                        <input type="radio" id="star5" name="rating" value="5" required><label for="star5">★</label>
+                                        <input type="radio" id="star4" name="rating" value="4"><label for="star4">★</label>
+                                        <input type="radio" id="star3" name="rating" value="3"><label for="star3">★</label>
+                                        <input type="radio" id="star2" name="rating" value="2"><label for="star2">★</label>
+                                        <input type="radio" id="star1" name="rating" value="1"><label for="star1">★</label>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Comment</label>
+                                    <textarea id="review-comment" rows="3" placeholder="How was the item?" required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Submit Review</button>
+                            </form>
+                        </div>
+                    </div>
+                `;
+
+                // Attach event listener to the newly created form
+                document.getElementById('item-review-form').addEventListener('submit', handleReviewSubmit);
+
+                loadReviews(currentItemId);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('item-details').innerHTML = '<p>Error loading item details.</p>';
+            }
+        }
+
+        async function loadReviews(itemId) {
+            try {
+                const reviews = await api.get(`/reviews/item/${itemId}`);
+                const list = document.getElementById('reviews-list');
+                const headerRating = document.getElementById('header-rating');
+
+                if (reviews.length === 0) {
+                    list.innerHTML = '<p style="color: #94a3b8;">No reviews yet. Be the first to review!</p>';
+                    headerRating.innerHTML = '';
+                    return;
+                }
+
+                const avgRating = (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1);
+
+                // Update Header Rating
+                headerRating.innerHTML = `★ ${avgRating} <span style="font-size: 0.9rem; color: #94a3b8;">(${reviews.length})</span>`;
+
+                // Update Reviews List
+                list.innerHTML = reviews.map(r => `
+                    <div style="padding: 15px; border-bottom: 1px solid var(--glass-border);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <strong style="color: white;">${r.author.username}</strong>
+                            <span style="color: #fbbf24;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                        </div>
+                        <p style="margin-bottom: 5px;">${r.comment}</p>
+                        <small style="color: #64748b;">${new Date(r.createdAt).toLocaleDateString()}</small>
+                    </div>
+                `).join('');
+
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function handleReviewSubmit(e) {
+            e.preventDefault();
+
+            const rating = document.querySelector('input[name="rating"]:checked').value;
+            const comment = document.getElementById('review-comment').value;
+
+            try {
+                await api.post(`/reviews/item/${currentItemId}`, { rating, comment });
+                alert('Review submitted!');
+                document.getElementById('item-review-form').reset();
+                loadReviews(currentItemId);
+            } catch (err) {
+                console.error(err);
+                alert('Failed to submit review.');
+            }
+        }
+
+        loadItemDetails();
+    </script>
+</body>
+
+</html>
